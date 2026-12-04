@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>発語失行 4モーラ以上・無意味音節100項目ランダム提示訓練</title>
+<style>
+  :root{
+    --bg:#f5f6f8;
+    --panel:#ffffff;
+    --text:#111827;
+    --muted:#6b7280;
+    --border:#d1d5db;
+    --good:#16a34a;
+    --bad:#dc2626;
+    --accent:#2563eb;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Yu Gothic","YuGothic","Meiryo",sans-serif;
+    background:var(--bg);
+    color:var(--text);
+  }
+  .wrap{
+    max-width:1200px;
+    margin:0 auto;
+    padding:20px;
+  }
+  .top{
+    display:flex;
+    gap:14px;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:16px;
+  }
+  h1{
+    font-size:24px;
+    margin:0;
+  }
+  .stats{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .stat{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:8px 12px;
+    min-width:110px;
+    text-align:center;
+  }
+  .stat b{font-size:18px}
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:18px;
+    box-shadow:0 2px 8px rgba(0,0,0,.04);
+  }
+  .stimulus-box{
+    min-height:360px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    border:2px solid var(--border);
+    border-radius:18px;
+    margin-bottom:18px;
+    background:#fff;
+    padding:24px;
+  }
+  #stimulus{
+    font-weight:700;
+    font-size:clamp(54px,8vw,96px);
+    letter-spacing:.08em;
+    line-height:1.25;
+    word-break:keep-all;
+  }
+  .controls{
+    display:flex;
+    justify-content:center;
+    gap:12px;
+    flex-wrap:wrap;
+    margin-bottom:16px;
+  }
+  button{
+    border:0;
+    border-radius:10px;
+    padding:14px 22px;
+    font-size:18px;
+    font-weight:700;
+    cursor:pointer;
+  }
+  .primary{background:var(--accent);color:white}
+  .good{background:var(--good);color:white}
+  .bad{background:var(--bad);color:white}
+  .secondary{background:#e5e7eb;color:#111827}
+  .danger{background:#111827;color:white}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .hint{
+    text-align:center;
+    color:var(--muted);
+    margin-bottom:12px;
+  }
+  .small{
+    font-size:14px;
+    color:var(--muted);
+  }
+  .grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:16px;
+    margin-top:16px;
+  }
+  textarea{
+    width:100%;
+    min-height:260px;
+    resize:vertical;
+    padding:12px;
+    border:1px solid var(--border);
+    border-radius:10px;
+    font-size:16px;
+    line-height:1.6;
+    font-family:inherit;
+  }
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:14px;
+  }
+  th,td{
+    border-bottom:1px solid var(--border);
+    padding:8px 6px;
+    text-align:left;
+  }
+  .table-wrap{
+    max-height:300px;
+    overflow:auto;
+    border:1px solid var(--border);
+    border-radius:10px;
+  }
+  .footer-actions{
+    margin-top:12px;
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  @media(max-width:800px){
+    .grid{grid-template-columns:1fr}
+    .stimulus-box{min-height:280px}
+  }
+</style>
+<style id='pwa-home-link-style'>.pwa-home-link{position:fixed;right:14px;bottom:14px;z-index:9999;background:#1f4f8f;color:#fff!important;text-decoration:none;padding:10px 14px;border-radius:999px;font:700 14px -apple-system,BlinkMacSystemFont,'Segoe UI','Yu Gothic','Meiryo',sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.18)}</style></head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>発語失行：4モーラ以上・無意味音節100項目訓練</h1>
+    <div class="stats">
+      <div class="stat">提示<br><b id="count">0 / 100</b></div>
+      <div class="stat">正答率<br><b id="accuracy">-</b></div>
+      <div class="stat">平均反応時間<br><b id="avgRT">-</b></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="stimulus-box">
+      <div id="stimulus">開始を押してください</div>
+    </div>
+
+    <div class="controls">
+      <button class="primary" id="startBtn">開始 / 再シャッフル</button>
+      <button class="good" id="correctBtn" disabled>○ 正答</button>
+      <button class="bad" id="incorrectBtn" disabled>× 誤り</button>
+      <button class="secondary" id="skipBtn" disabled>次へ</button>
+      <button class="danger" id="resetBtn">記録リセット</button>
+    </div>
+
+    <div class="hint">
+      キー操作：<b>Enter = 正答</b>　<b>X = 誤り</b>　<b>Space = 次へ</b><br>
+      4〜6モーラの無意味音節100項目を、1セット内重複なしでランダム提示します。<br>反応時間は「刺激が表示されてからSTが正答/誤りボタンを押すまで」の時間です。
+    </div>
+
+    <div class="grid">
+      <div>
+        <h3>刺激リスト</h3>
+        <p class="small">4モーラ40項目・5モーラ35項目・6モーラ25項目。苦手音（拗音、/s/、/h/、/r/）を複数組み合わせています。1行1刺激で編集可能です。</p>
+        <textarea id="stimuliInput">しょしそり
+りろせちゃ
+ふりじょぎゅ
+せじょらちょ
+はされぢゅ
+ほろぢゃきゅ
+らちゅせそ
+ちゃされへ
+ほしゃらは
+じゃるろさ
+そろしじゃ
+りさしょる
+ちょじゃそり
+はれぢゃす
+らぢゅししゃ
+そるぎゃる
+それすちょ
+るじょはぢょ
+らすぢゃふ
+らきゅふちゅ
+りせじゃは
+りせるしょ
+ぎゃるれふ
+ろじゅさは
+しゅれへし
+きゅちゃさる
+るそふしょ
+れへきゅぢょ
+さしゃろじょ
+きゃらしゅす
+ちゃすへれ
+ぢょそらろ
+るされぢゅ
+れしゃしれ
+ひるきゃきゅ
+りぢょちゃし
+ぢゃしじゃら
+へぢゃじゃら
+ろすひしゃ
+へぎゅちょり
+ひぎゅさるきゃ
+しちゅりふぢゅ
+れしゅちゅりふ
+はそぢょらしゃ
+しゃほりちゅふ
+じゃちゃひるしゅ
+すろぢゃじゅちゅ
+さらきょじょぢゃ
+れじゃそちゃひ
+ふりぢゅちょひ
+しるちゅひじゃ
+しゃじょろさぢゅ
+ふちょらしゃり
+はぎゃるきゃら
+らちゅるぎょさ
+せしゃじゃぢゅら
+ぢょぎょりふる
+ほきょちゃるへ
+ちゅれふぎょじょ
+りじゃせぎゃじょ
+じゅひぎょしゃる
+るそきゃじょふ
+ぢょすへろぎゃ
+ろしへしゃぎゃ
+へしゅするちゃ
+ちゃりほちゅしゃ
+ちゅひれきゃしょ
+せしゃらしゃじゃ
+ふさりじょちゅ
+へきょさぢゃり
+ぢょそれしゅぎゃ
+ほぎょらぢゅへ
+りらじゅほじゅ
+すぎょきょりぢょ
+しゅせりそきゃ
+じょしょさろせちょ
+きゃろきゅじゃきょふ
+ろへじゃしゅらしゃ
+しゅれしょりぢゃさ
+きゅりぢゅはりは
+ぢゃれせぎゃじゅぎゃ
+きゃぎゅろじゅそじょ
+ほるしゃひきゅせ
+さぢゅるしゃきゅす
+はしょきょりそしゃ
+ぎょほさすぎゅろ
+さろるしゃぢょは
+じゅさすぎゅせれ
+すへろきゅはしゅ
+はぢゃふぢゅぎょろ
+るしゃひすさちゅ
+へちゅはぢゃれぢゅ
+きゅしりへじゃら
+しょきゅふはらぢょ
+ぎゅへぢょふしり
+ふじゃるきゅろきゃ
+ろちょちゅぎゃちゃふ
+ちゅきょちゅれろす
+ぎゅりぎょしへれ
+ふちゃちょはしろ</textarea>
+      </div>
+
+      <div>
+        <h3>今回の記録</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>No.</th><th>刺激</th><th>判定</th><th>反応時間</th></tr>
+            </thead>
+            <tbody id="logBody"></tbody>
+          </table>
+        </div>
+        <div class="footer-actions">
+          <button class="secondary" id="csvBtn">CSV保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let deck = [];
+let index = -1;
+let startTime = null;
+let logs = [];
+let awaitingScore = false;
+
+const stimulusEl = document.getElementById('stimulus');
+const inputEl = document.getElementById('stimuliInput');
+const countEl = document.getElementById('count');
+const accuracyEl = document.getElementById('accuracy');
+const avgRTEl = document.getElementById('avgRT');
+const correctBtn = document.getElementById('correctBtn');
+const incorrectBtn = document.getElementById('incorrectBtn');
+const skipBtn = document.getElementById('skipBtn');
+const logBody = document.getElementById('logBody');
+
+function shuffle(arr){
+  const a = [...arr];
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+function readStimuli(){
+  return inputEl.value
+    .split(/\r?\n/)
+    .map(s=>s.trim())
+    .filter(Boolean);
+}
+
+function startSession(){
+  const items = readStimuli();
+  if(items.length===0){
+    alert('刺激を1つ以上入力してください。');
+    return;
+  }
+  deck = shuffle(items);
+  index = -1;
+  logs = [];
+  renderLog();
+  updateStats();
+  nextStimulus();
+}
+
+function nextStimulus(){
+  index++;
+  if(index >= deck.length){
+    stimulusEl.textContent = '終了';
+    correctBtn.disabled = true;
+    incorrectBtn.disabled = true;
+    skipBtn.disabled = true;
+    awaitingScore = false;
+    startTime = null;
+    countEl.textContent = deck.length + ' / ' + deck.length;
+    return;
+  }
+  stimulusEl.textContent = deck[index];
+  startTime = performance.now();
+  awaitingScore = true;
+  correctBtn.disabled = false;
+  incorrectBtn.disabled = false;
+  skipBtn.disabled = false;
+  countEl.textContent = (index+1) + ' / ' + deck.length;
+}
+
+function score(result){
+  if(!awaitingScore || index<0 || index>=deck.length) return;
+  const rt = (performance.now() - startTime)/1000;
+  logs.push({
+    no:index+1,
+    stimulus:deck[index],
+    result:result,
+    rt:rt
+  });
+  awaitingScore = false;
+  renderLog();
+  updateStats();
+  nextStimulus();
+}
+
+function skip(){
+  if(index<0 || index>=deck.length) return;
+  logs.push({
+    no:index+1,
+    stimulus:deck[index],
+    result:'skip',
+    rt:null
+  });
+  awaitingScore = false;
+  renderLog();
+  updateStats();
+  nextStimulus();
+}
+
+function updateStats(){
+  const scored = logs.filter(x=>x.result==='correct' || x.result==='incorrect');
+  const correct = scored.filter(x=>x.result==='correct').length;
+  accuracyEl.textContent = scored.length ? Math.round(correct/scored.length*100) + '%' : '-';
+
+  const rts = scored.map(x=>x.rt).filter(v=>typeof v==='number');
+  avgRTEl.textContent = rts.length ? (rts.reduce((a,b)=>a+b,0)/rts.length).toFixed(2) + ' 秒' : '-';
+}
+
+function renderLog(){
+  logBody.innerHTML = '';
+  logs.forEach(x=>{
+    const tr = document.createElement('tr');
+    const label = x.result==='correct' ? '○' : x.result==='incorrect' ? '×' : 'skip';
+    const rt = x.rt==null ? '-' : x.rt.toFixed(2)+'秒';
+    tr.innerHTML = `<td>${x.no}</td><td>${x.stimulus}</td><td>${label}</td><td>${rt}</td>`;
+    logBody.appendChild(tr);
+  });
+}
+
+function resetAll(){
+  deck = [];
+  index = -1;
+  startTime = null;
+  logs = [];
+  awaitingScore = false;
+  stimulusEl.textContent = '開始を押してください';
+  countEl.textContent = '0 / ' + readStimuli().length;
+  accuracyEl.textContent = '-';
+  avgRTEl.textContent = '-';
+  correctBtn.disabled = true;
+  incorrectBtn.disabled = true;
+  skipBtn.disabled = true;
+  renderLog();
+}
+
+function downloadCSV(){
+  if(logs.length===0){
+    alert('保存する記録がありません。');
+    return;
+  }
+  const rows = [['No','刺激','判定','反応時間_秒']];
+  logs.forEach(x=>{
+    rows.push([
+      x.no,
+      x.stimulus,
+      x.result==='correct' ? '正答' : x.result==='incorrect' ? '誤り' : 'skip',
+      x.rt==null ? '' : x.rt.toFixed(3)
+    ]);
+  });
+  const csv = '\ufeff' + rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const d = new Date();
+  const pad = n=>String(n).padStart(2,'0');
+  a.download = `AOS_4mora_nonword_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.csv`;
+  a.href = url;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById('startBtn').addEventListener('click', startSession);
+correctBtn.addEventListener('click', ()=>score('correct'));
+incorrectBtn.addEventListener('click', ()=>score('incorrect'));
+skipBtn.addEventListener('click', skip);
+document.getElementById('resetBtn').addEventListener('click', resetAll);
+document.getElementById('csvBtn').addEventListener('click', downloadCSV);
+
+document.addEventListener('keydown', (e)=>{
+  if(e.target===inputEl) return;
+  if(e.key==='Enter'){
+    e.preventDefault();
+    score('correct');
+  }else if(e.key.toLowerCase()==='x'){
+    e.preventDefault();
+    score('incorrect');
+  }else if(e.code==='Space'){
+    e.preventDefault();
+    skip();
+  }
+});
+
+countEl.textContent = '0 / ' + readStimuli().length;
+</script>
+<a class='pwa-home-link' href='./index.html'>⌂ トップへ</a></body>
+</html>
